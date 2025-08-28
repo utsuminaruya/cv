@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>未来の履歴書 / Future CV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    html, body { height: 100%; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <div class="max-w-4xl mx-auto p-4 sm:p-8">
+    <header class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold">未来の履歴書 / Future CV</h1>
+      <div class="flex items-center gap-2">
+        <label class="text-sm">言語/Language</label>
+        <select id="lang" class="border rounded px-2 py-1 text-sm">
+          <option value="ja">日本語</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </header>
+
+    <div id="app"></div>
+
+    <footer class="mt-10 text-center text-xs text-slate-500">
+      <p>サーバー不要・URLに履歴書データを埋め込む実験的ツール｜GitHubに置いてVercelで公開できます</p>
+    </footer>
+  </div>
+
+<script>
+const t = {
+  ja: {
+    formTitle: "プロフィール入力",
+    name: "氏名（匿名可）",
+    nationality: "国籍",
+    jlpt: "日本語レベル (JLPT)",
+    visa: "在留資格・ステータス",
+    languages: "使用言語（カンマ区切り）",
+    skills: "スキルタグ（カンマ区切り）",
+    desired: "希望職種",
+    location: "希望勤務地（市区町村まで）",
+    availability: "就業開始時期",
+    salary: "希望月給（円）",
+    contact: "連絡先（施設には非公開）",
+    photo: "写真URL（任意）",
+    submit: "共有リンクを作成",
+    viewTitle: "未来の履歴書",
+    edit: "編集に戻る",
+    copy: "リンクをコピー",
+    shareLink: "共有用リンク",
+    qrTitle: "QRコード",
+    note: "匿名版では連絡先は施設には表示されません。連絡先はMediflow経由でのみ開示されます。",
+  },
+  vi: {
+    formTitle: "Nhập hồ sơ",
+    name: "Họ và tên (có thể ẩn danh)",
+    nationality: "Quốc tịch",
+    jlpt: "Trình độ tiếng Nhật (JLPT)",
+    visa: "Tư cách lưu trú/visa",
+    languages: "Ngôn ngữ (phân tách bằng dấu phẩy)",
+    skills: "Kỹ năng (phân tách bằng dấu phẩy)",
+    desired: "Vị trí mong muốn",
+    location: "Khu vực làm việc mong muốn",
+    availability: "Thời điểm bắt đầu",
+    salary: "Mức lương mong muốn (JPY/tháng)",
+    contact: "Liên hệ (chỉ hiển thị qua Mediflow)",
+    photo: "URL ảnh (tuỳ chọn)",
+    submit: "Tạo liên kết chia sẻ",
+    viewTitle: "Hồ sơ tương lai",
+    edit: "Quay lại chỉnh sửa",
+    copy: "Sao chép liên kết",
+    shareLink: "Liên kết chia sẻ",
+    qrTitle: "Mã QR",
+    note: "Thông tin liên hệ sẽ KHÔNG hiển thị cho cơ sở. Mediflow sẽ cung cấp khi cần.",
+  },
+  en: {
+    formTitle: "Enter Profile",
+    name: "Full Name (can be anonymous)",
+    nationality: "Nationality",
+    jlpt: "Japanese Level (JLPT)",
+    visa: "Visa/Status",
+    languages: "Languages (comma-separated)",
+    skills: "Skills (comma-separated)",
+    desired: "Desired Role",
+    location: "Preferred Location",
+    availability: "Availability",
+    salary: "Desired Monthly Salary (JPY)",
+    contact: "Contact (hidden, shared via Mediflow only)",
+    photo: "Photo URL (optional)",
+    submit: "Generate Share Link",
+    viewTitle: "Future CV",
+    edit: "Back to edit",
+    copy: "Copy link",
+    shareLink: "Shareable Link",
+    qrTitle: "QR Code",
+    note: "Contact information is hidden in anonymous mode. Mediflow will provide it when necessary.",
+  }
+};
+
+const el = id => document.getElementById(id);
+const $ = sel => document.querySelector(sel);
+
+function encodeData(obj){
+  const json = JSON.stringify(obj);
+  return btoa(unescape(encodeURIComponent(json)));
+}
+function decodeData(str){
+  try{ return JSON.parse(decodeURIComponent(escape(atob(str)))); }
+  catch(e){ return null; }
+}
+
+function render(){
+  const lang = el('lang').value;
+  const hash = location.hash.replace('#','');
+  if(hash){
+    const data = decodeData(hash);
+    if(data){ renderCard(data, lang); return; }
+  }
+  renderForm(lang);
+}
+
+function renderForm(lang){
+  const i = t[lang];
+  el('app').innerHTML = `
+    <div class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-xl font-semibold mb-4">${i.formTitle}</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        ${input(i.name, 'name')}
+        ${input(i.nationality, 'nationality')}
+        ${input(i.jlpt, 'jlpt')}
+        ${input(i.visa, 'visa')}
+        ${input(i.languages, 'languages')}
+        ${input(i.skills, 'skills')}
+        ${input(i.desired, 'desired')}
+        ${input(i.location, 'location')}
+        ${input(i.availability, 'availability')}
+        ${input(i.salary, 'salary', 'number')}
+        ${input(i.contact, 'contact')}
+        ${input(i.photo, 'photo')}
+      </div>
+      <p class="text-xs text-slate-500 mt-4">${i.note}</p>
+      <button id="submitBtn" class="mt-6 w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">${i.submit}</button>
+    </div>
+  `;
+  $('#submitBtn').addEventListener('click', () => {
+    const data = collect();
+    const encoded = encodeData(data);
+    location.hash = encoded;
+    render();
+  });
+}
+
+function input(label, id, type='text'){
+  return `
+    <label class="block">
+      <span class="text-sm">${label}</span>
+      <input id="${id}" type="${type}" class="mt-1 w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+    </label>
+  `;
+}
+
+function collect(){
+  const val = (id) => el(id).value.trim();
+  return {
+    v: 1,
+    name: val('name'),
+    nationality: val('nationality'),
+    jlpt: val('jlpt'),
+    visa: val('visa'),
+    languages: val('languages'),
+    skills: val('skills'),
+    desired: val('desired'),
+    location: val('location'),
+    availability: val('availability'),
+    salary: val('salary'),
+    contact: val('contact'),
+    photo: val('photo'),
+    createdAt: new Date().toISOString()
+  };
+}
+
+function renderCard(d, lang){
+  const i = t[lang];
+  const badge = (txt) => `<span class="px-2 py-1 rounded-full bg-slate-100 border text-xs">${txt}</span>`;
+  const skills = (d.skills||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const langs = (d.languages||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const shareURL = location.origin + location.pathname + '#' + encodeData(d);
+
+  el('app').innerHTML = `
+    <div class="bg-white rounded-2xl shadow overflow-hidden">
+      <div class="p-6 flex flex-col sm:flex-row gap-6">
+        <div class="w-full sm:w-48">
+          <div class="aspect-square rounded-2xl bg-slate-100 overflow-hidden border">
+            ${d.photo ? `<img src="${d.photo}" alt="photo" class="w-full h-full object-cover"/>` : `<div class='w-full h-full grid place-items-center text-slate-400'>No Photo</div>`}
+          </div>
+        </div>
+        <div class="flex-1">
+          <h2 class="text-2xl font-bold">${d.name || 'No Name'}</h2>
+          <p class="text-sm text-slate-600 mt-1">${d.nationality || ''} · JLPT ${d.jlpt || '-'} · ${d.visa || ''}</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            ${langs.map(badge).join('')}
+          </div>
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <div class="text-slate-500">${i.desired}</div>
+              <div class="font-medium">${d.desired || '-'}</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <div class="text-slate-500">${i.location}</div>
+              <div class="font-medium">${d.location || '-'}</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <div class="text-slate-500">${i.availability}</div>
+              <div class="font-medium">${d.availability || '-'}</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <div class="text-slate-500">${i.salary}</div>
+              <div class="font-medium">${d.salary ? Number(d.salary).toLocaleString() + ' JPY' : '-'}</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl sm:col-span-2">
+              <div class="text-slate-500">${i.skills}</div>
+              <div class="font-medium mt-1 flex flex-wrap gap-2">${skills.length ? skills.map(badge).join('') : '-'}</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl sm:col-span-2">
+              <div class="text-slate-500">${i.contact}</div>
+              <div class="font-medium mt-1 text-red-500">※非公開。詳細はMediflowへお問い合わせください。</div>
+            </div>
+          </div>
+          <div class="mt-6 flex flex-wrap gap-3 items-center">
+            <a id="editLink" class="px-4 py-2 rounded-xl border hover:bg-slate-50 cursor-pointer">${i.edit}</a>
+            <div class="flex-1"></div>
+          </div>
+        </div>
+      </div>
+      <div class="border-t p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <div class="text-sm text-slate-500 mb-1">${i.shareLink}</div>
+          <div class="flex gap-2">
+            <input id="share" class="flex-1 border rounded-lg px-3 py-2 text-xs" value="${shareURL}" readonly/>
+            <button id="copyBtn" class="px-3 py-2 rounded-lg border">${i.copy}</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-sm text-slate-500 mb-1">${i.qrTitle}</div>
+          <div id="qrcode" class="bg-white rounded-xl border p-3 w-[160px]"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // actions
+  $('#editLink').addEventListener('click', () => { history.replaceState(null, '', location.pathname); render(); });
+  $('#copyBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#share').value); $('#copyBtn').innerText = 'Copied!'; setTimeout(()=>$('#copyBtn').innerText = t[lang].copy, 1200); } catch(e){}
+  });
+  const q = new QRCode("qrcode", { text: shareURL, width: 150, height: 150 });
+}
+
+// language persistence
+el('lang').addEventListener('change', () => {
+  localStorage.setItem('futurecv_lang', el('lang').value);
+  render();
+});
+const savedLang = localStorage.getItem('futurecv_lang');
+if(savedLang) el('lang').value = savedLang;
+
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
